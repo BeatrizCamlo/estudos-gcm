@@ -12,6 +12,8 @@ Variáveis de ambiente:
   WORMLESS_EMAIL   usuário do Wormless usado pela pipeline
   WORMLESS_SENHA   senha desse usuário
   REPO_URL         URL pública do repositório a analisar
+  REFERENCIA       (opcional) branch ou ref a analisar, ex.: refs/pull/12/head;
+                   vazia, a API analisa a branch padrão
   GITHUB_STEP_SUMMARY  (opcional) arquivo do resumo do job no GitHub
 """
 
@@ -65,6 +67,7 @@ def main():
     email = obrigatoria("WORMLESS_EMAIL")
     senha = obrigatoria("WORMLESS_SENHA")
     repo = obrigatoria("REPO_URL")
+    referencia = os.environ.get("REFERENCIA", "").strip() or None
 
     try:
         login = chamar(base, "/auth/login",
@@ -74,15 +77,18 @@ def main():
             raise RuntimeError("O login não devolveu um token.")
 
         suspeitos = chamar(base, "/sandbox/repositorio/triagem",
-                           {"url": repo}, token=token, timeout=TIMEOUT_TRIAGEM) or []
-        print(f"Triagem de {repo}: {len(suspeitos)} arquivo(s) suspeito(s).")
+                           {"url": repo, "referencia": referencia},
+                           token=token, timeout=TIMEOUT_TRIAGEM) or []
+        alvo = referencia or "branch padrão"
+        print(f"Triagem de {repo} ({alvo}): {len(suspeitos)} arquivo(s) suspeito(s).")
 
         resultados = []
         for suspeito in suspeitos:
             caminho = suspeito.get("caminho") or suspeito.get("nome")
             print(f"Deep-scan: {caminho} ({suspeito.get('motivoSuspeita')})")
             analise = chamar(base, "/sandbox/repositorio/deep-scan",
-                             {"url": repo, "caminhoArquivo": caminho},
+                             {"url": repo, "caminhoArquivo": caminho,
+                              "referencia": referencia},
                              token=token, timeout=TIMEOUT_DEEP_SCAN)
             resultados.append((caminho, suspeito.get("motivoSuspeita"), analise))
     except RuntimeError as erro:
