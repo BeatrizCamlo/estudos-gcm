@@ -1,7 +1,7 @@
 """Portão de segurança do Wormless para a pipeline de CI.
 
-Faz login na API do Wormless, pede a triagem do repositório e manda cada
-arquivo suspeito para o deep-scan. A API trata o deep-scan como origem
+Pede ao Wormless a triagem do repositório e manda cada arquivo suspeito
+para o deep-scan. Não precisa de login. A API trata o deep-scan como origem
 PIPELINE: os hooks da instância 3 rodam e a decisão vem do VereditoCI.
 
 Sai com código 1 (e falha o job) se algum arquivo for BLOQUEADO ou se a
@@ -9,8 +9,8 @@ API não puder ser consultada; REVISAR gera só um aviso.
 
 Variáveis de ambiente:
   WORMLESS_URL     endereço da API, ex.: https://abc.ngrok-free.app
-  WORMLESS_EMAIL   usuário do Wormless usado pela pipeline
-  WORMLESS_SENHA   senha desse usuário
+  WORMLESS_EMAIL   (opcional) usuário do Wormless; com ele e a senha, as
+  WORMLESS_SENHA   análises ficam no histórico desse usuário
   REPO_URL         URL pública do repositório a analisar
   REFERENCIA       (opcional) branch ou ref a analisar, ex.: refs/pull/12/head;
                    vazia, a API analisa a branch padrão
@@ -64,17 +64,19 @@ def chamar(base, caminho, corpo, token=None, timeout=60):
 
 def main():
     base = obrigatoria("WORMLESS_URL").rstrip("/")
-    email = obrigatoria("WORMLESS_EMAIL")
-    senha = obrigatoria("WORMLESS_SENHA")
+    email = os.environ.get("WORMLESS_EMAIL", "").strip()
+    senha = os.environ.get("WORMLESS_SENHA", "")
     repo = obrigatoria("REPO_URL")
     referencia = os.environ.get("REFERENCIA", "").strip() or None
 
     try:
-        login = chamar(base, "/auth/login",
-                       {"email": email, "password": senha}, timeout=TIMEOUT_LOGIN)
-        token = (login or {}).get("token")
-        if not token:
-            raise RuntimeError("O login não devolveu um token.")
+        token = None
+        if email and senha:
+            login = chamar(base, "/auth/login",
+                           {"email": email, "password": senha}, timeout=TIMEOUT_LOGIN)
+            token = (login or {}).get("token")
+            if not token:
+                raise RuntimeError("O login não devolveu um token.")
 
         suspeitos = chamar(base, "/sandbox/repositorio/triagem",
                            {"url": repo, "referencia": referencia},
