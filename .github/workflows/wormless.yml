@@ -24,6 +24,7 @@ jobs:
       - name: analisar repositório no Wormless
         env:
           WORMLESS_URL: ${{ secrets.WORMLESS_URL }}
+          # Opcionais: sem eles, a análise roda sem login
           WORMLESS_EMAIL: ${{ secrets.WORMLESS_EMAIL }}
           WORMLESS_SENHA: ${{ secrets.WORMLESS_SENHA }}
           # A API clona o repositório pela URL pública
