@@ -26,4 +26,4 @@ A API precisa estar acessível pela internet: os runners do GitHub não alcança
 ### Limitações
 
 - O repositório precisa ser público: a API clona sem credenciais.
-- A API analisa a branch padrão do repositório, não o commit do push ou do pull request.
+- Em pull request, o Wormless analisa o commit do PR (`refs/pull/N/head`); em push, a branch que recebeu o push. Isso exige a API com suporte ao campo `referencia`; versões antigas ignoram o campo e analisam a branch padrão.
