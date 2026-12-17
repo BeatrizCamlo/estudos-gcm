@@ -24,8 +24,12 @@ jobs:
       - name: analisar repositório no Wormless
         env:
           WORMLESS_URL: ${{ secrets.WORMLESS_URL }}
+          # Opcionais: sem eles, a análise roda sem login
           WORMLESS_EMAIL: ${{ secrets.WORMLESS_EMAIL }}
           WORMLESS_SENHA: ${{ secrets.WORMLESS_SENHA }}
-          # A API clona o repositório pela URL pública (branch padrão)
+          # A API clona o repositório pela URL pública
           REPO_URL: https://github.com/${{ github.repository }}.git
+          # Em pull request, analisa o commit do PR (refs/pull/N/head);
+          # em push ou execução manual, a branch que disparou o workflow
+          REFERENCIA: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
         run: python3 .github/wormless/analisar.py
