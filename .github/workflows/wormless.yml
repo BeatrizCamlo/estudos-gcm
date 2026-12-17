@@ -1,0 +1,31 @@
+name: wormless
+
+# Portão de segurança: envia os arquivos suspeitos do repositório para o
+# Wormless (instância 3, CI/CD) e barra o build se algum for BLOQUEADO.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: wormless-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wormless:
+    name: análise de segurança (Wormless)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: analisar repositório no Wormless
+        env:
+          WORMLESS_URL: ${{ secrets.WORMLESS_URL }}
+          WORMLESS_EMAIL: ${{ secrets.WORMLESS_EMAIL }}
+          WORMLESS_SENHA: ${{ secrets.WORMLESS_SENHA }}
+          # A API clona o repositório pela URL pública (branch padrão)
+          REPO_URL: https://github.com/${{ github.repository }}.git
+        run: python3 .github/wormless/analisar.py
